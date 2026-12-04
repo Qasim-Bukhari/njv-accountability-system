@@ -1,6 +1,7 @@
 import { createClient } from '@/utils/supabase/server'
 import { redirect } from 'next/navigation'
 import DepartureForm from './DepartureForm'
+import SignOutButton from '@/components/SignOutButton'
 
 export default async function WardenDashboard() {
   const supabase = await createClient()
@@ -40,9 +41,12 @@ export default async function WardenDashboard() {
   return (
     <div className="min-h-screen bg-slate-50 p-8">
       <div className="max-w-4xl mx-auto bg-white rounded-xl shadow-md p-6 border border-slate-100">
-        <span className="bg-blue-100 text-blue-800 text-xs font-semibold px-2.5 py-0.5 rounded">
-          Warden Portal
-        </span>
+        <div className="flex items-center justify-between">
+          <span className="bg-blue-100 text-blue-800 text-xs font-semibold px-2.5 py-0.5 rounded">
+            Warden Portal
+          </span>
+          <SignOutButton className="text-xs font-medium text-slate-500 hover:text-slate-800" />
+        </div>
         <h1 className="text-3xl font-bold text-slate-950 mt-2">NJV Hostel Departure Logs</h1>
         <p className="text-slate-600 mt-1">Batch: {batches.join(', ')}</p>
         <DepartureForm students={students ?? []} wardenId={user.id} />

@@ -1,6 +1,7 @@
 import { createClient } from '@/utils/supabase/server'
 import { redirect } from 'next/navigation'
 import AttendanceForm from './AttendanceForm'
+import SignOutButton from '@/components/SignOutButton'
 
 export default async function TeacherDashboard() {
   const supabase = await createClient()
@@ -75,9 +76,12 @@ export default async function TeacherDashboard() {
   return (
     <div className="min-h-screen bg-slate-50 p-8">
       <div className="max-w-4xl mx-auto bg-white rounded-xl shadow-md p-6 border border-slate-100">
-        <span className="bg-emerald-100 text-emerald-800 text-xs font-semibold px-2.5 py-0.5 rounded">
-          Teacher Portal
-        </span>
+        <div className="flex items-center justify-between">
+          <span className="bg-emerald-100 text-emerald-800 text-xs font-semibold px-2.5 py-0.5 rounded">
+            Teacher Portal
+          </span>
+          <SignOutButton className="text-xs font-medium text-slate-500 hover:text-slate-800" />
+        </div>
         <h1 className="text-3xl font-bold text-slate-950 mt-2">NJV Classroom Attendance</h1>
         <p className="text-slate-600 mt-1">
           {assignments.map(a => `${a.subject} — ${a.batch}`).join(', ')}
