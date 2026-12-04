@@ -1,13 +1,67 @@
-export default function AdminDashboard() {
+import { createClient } from '@/utils/supabase/server'
+import { redirect } from 'next/navigation'
+import AlertQueue from './AlertQueue'
+
+export default async function AdminDashboard() {
+  const supabase = await createClient()
+
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) redirect('/login')
+
+  // Verify admin role
+  const { data: profile } = await supabase
+    .from('staff_profiles')
+    .select('role, name')
+    .eq('id', user.id)
+    .single()
+
+  if (!profile || profile.role !== 'super_admin') {
+    redirect('/login')
+  }
+
+  // Fetch open alerts with student details
+  const { data: alerts, error } = await supabase
+    .from('transit_alerts')
+    .select(`
+      id,
+      departure_time,
+      alert_raised_at,
+      status,
+      resolution_notes,
+      students (
+        id,
+        full_name,
+        batch,
+        gender
+      ),
+      departure_records (
+        status,
+        notes
+      )
+    `)
+    .eq('status', 'open')
+    .order('alert_raised_at', { ascending: false })
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-slate-50 p-8">
+        <p className="text-red-500">Failed to load alerts: {error.message}</p>
+      </div>
+    )
+  }
+
   return (
-    <div className="min-h-screen bg-slate-50 p-8">
-      <div className="max-w-4xl mx-auto bg-white rounded-xl shadow-md p-6 border border-slate-100">
-        <span className="bg-rose-100 text-rose-800 text-xs font-semibold px-2.5 py-0.5 rounded">Super Admin</span>
-        <h1 className="text-3xl font-bold text-slate-950 mt-2">NJV Transit Control Center</h1>
-        <p className="text-slate-600 mt-1">Weekend 01 Placeholder — 15-minute critical alert logs live here.</p>
-        <div className="mt-6 h-32 border-2 border-dashed border-slate-200 rounded-lg flex items-center justify-center text-slate-400">
-          Real-time Transit Alert Monitoring Stream...
+    <div className="min-h-screen bg-slate-950 p-8">
+      <div className="max-w-4xl mx-auto">
+        <div className="mb-6">
+          <span className="bg-rose-500/20 text-rose-400 text-xs font-semibold px-2.5 py-0.5 rounded">
+            Super Admin
+          </span>
+          <h1 className="text-3xl font-bold text-white mt-2">NJV Transit Control Center</h1>
+          <p className="text-slate-400 mt-1">Live transit alerts</p>
         </div>
+
+        <AlertQueue alerts={alerts ?? []} adminId={user.id} />
       </div>
     </div>
   )
