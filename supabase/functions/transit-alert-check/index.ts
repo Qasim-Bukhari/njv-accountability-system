@@ -53,15 +53,21 @@ Deno.serve(async () => {
   const results = []
 
   for (const record of overdueStudents) {
-    const { data: attendance } = await supabase
+    const { data: presentMarks, error: attendanceError } = await supabase
       .from('attendance_records')
       .select('id')
       .eq('student_id', record.student_id)
       .eq('status', 'present')
       .gte('marked_at', record.timer_start)
-      .maybeSingle()
+      .limit(1)
 
-    if (!attendance) {
+    if (attendanceError) {
+      console.error('Attendance query error:', attendanceError)
+      results.push({ student_id: record.student_id, status: 'error', error: attendanceError.message })
+      continue
+    }
+
+    if (!presentMarks || presentMarks.length === 0) {
       const { error: alertError } = await supabase
         .from('transit_alerts')
         .insert({
