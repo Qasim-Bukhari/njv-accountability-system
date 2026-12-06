@@ -14,6 +14,7 @@ type Student = {
 type Props = {
   students: Student[]
   wardenId: string
+  alreadyLogged: { student_id: number; status: string }[]
 }
 
 const STATUS_OPTIONS = [
@@ -25,12 +26,16 @@ const STATUS_OPTIONS = [
   { value: 'no_uniform_other', label: 'No Uniform — Other' },
 ]
 
-export default function DepartureForm({ students, wardenId }: Props) {
+export default function DepartureForm({ students, wardenId, alreadyLogged }: Props) {
   const supabase = createClient()
 
-  const [selections, setSelections] = useState<Record<number, string>>({})
+  const [selections, setSelections] = useState<Record<number, string>>(
+    Object.fromEntries(alreadyLogged.map(r => [r.student_id, r.status]))
+  )
   const [notes, setNotes] = useState<Record<number, string>>({})
-  const [submitted, setSubmitted] = useState<Record<number, boolean>>({})
+  const [submitted, setSubmitted] = useState<Record<number, boolean>>(
+    Object.fromEntries(alreadyLogged.map(r => [r.student_id, true]))
+  )
   const [loading, setLoading] = useState<Record<number, boolean>>({})
   const [errors, setErrors] = useState<Record<number, string>>({})
 
@@ -55,7 +60,13 @@ export default function DepartureForm({ students, wardenId }: Props) {
     setLoading(prev => ({ ...prev, [student.id]: false }))
 
     if (error) {
-      setErrors(prev => ({ ...prev, [student.id]: error.message }))
+        setErrors(prev => ({
+        ...prev,
+        [student.id]:
+          error.code === '23505'
+            ? 'Already logged today. Refresh the page.'
+            : error.message,
+      }))
     } else {
       setSubmitted(prev => ({ ...prev, [student.id]: true }))
     }

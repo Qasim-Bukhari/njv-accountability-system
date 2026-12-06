@@ -3,6 +3,14 @@ import { redirect } from 'next/navigation'
 import DepartureForm from './DepartureForm'
 import SignOutButton from '@/components/SignOutButton'
 
+function getKarachiDayRange() {
+  const KARACHI_OFFSET_MS = 5 * 60 * 60 * 1000
+  const karachiDate = new Date(Date.now() + KARACHI_OFFSET_MS).toISOString().slice(0, 10)
+  const dayStart = new Date(`${karachiDate}T00:00:00+05:00`)
+  const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000)
+  return { dayStart, dayEnd }
+}
+
 export default async function WardenDashboard() {
   const supabase = await createClient()
 
@@ -38,6 +46,15 @@ export default async function WardenDashboard() {
     )
   }
 
+  const { dayStart, dayEnd } = getKarachiDayRange()
+
+  const { data: loggedToday } = await supabase
+    .from('departure_records')
+    .select('student_id, status')
+    .in('student_id', (students ?? []).map(s => s.id))
+    .gte('timer_start', dayStart.toISOString())
+    .lt('timer_start', dayEnd.toISOString())
+
   return (
     <div className="min-h-screen bg-slate-50 p-8">
       <div className="max-w-4xl mx-auto bg-white rounded-xl shadow-md p-6 border border-slate-100">
@@ -49,7 +66,7 @@ export default async function WardenDashboard() {
         </div>
         <h1 className="text-3xl font-bold text-slate-950 mt-2">NJV Hostel Departure Logs</h1>
         <p className="text-slate-600 mt-1">Batch: {batches.join(', ')}</p>
-        <DepartureForm students={students ?? []} wardenId={user.id} />
+        <DepartureForm students={students ?? []} wardenId={user.id} alreadyLogged={loggedToday ?? []} />
       </div>
     </div>
   )

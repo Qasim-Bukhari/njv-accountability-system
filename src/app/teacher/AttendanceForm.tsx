@@ -101,7 +101,13 @@ export default function AttendanceForm({
     setLoading(prev => ({ ...prev, [student.id]: false }))
 
     if (error) {
-      setErrors(prev => ({ ...prev, [student.id]: error.message }))
+          setErrors(prev => ({
+        ...prev,
+        [student.id]:
+          error.code === '23505'
+            ? 'Already recorded today for this subject. Refresh the page.'
+            : error.message,
+      }))
     } else {
       setSubmitted(prev => ({ ...prev, [student.id]: true }))
     }
