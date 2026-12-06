@@ -36,6 +36,7 @@ export default async function WardenDashboard() {
     .from('students')
     .select('id, full_name, type, batch, gender')
     .in('batch', batches)
+    .eq('type', 'hostler')
     .order('full_name')
 
   if (studentsError) {
